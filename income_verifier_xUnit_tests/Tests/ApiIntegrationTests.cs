@@ -6,6 +6,7 @@ using System.Text;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 
 namespace income_verifier_xUnit_tests.Tests;
@@ -77,6 +78,19 @@ public class ApiIntegrationTests : IClassFixture<ApiIntegrationTests.TestWebAppl
 
     public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
     {
+        protected override IHost CreateHost(IHostBuilder builder)
+        {
+            // Program reads JWT settings before Build(), so supply them as host arguments.
+            builder.ConfigureHostConfiguration(config => config.AddInMemoryCollection(
+                new Dictionary<string, string?>
+                {
+                    ["Jwt:Key"] = TestJwtKey,
+                    ["Jwt:Issuer"] = TestJwtIssuer
+                }));
+
+            return base.CreateHost(builder);
+        }
+
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Development");
@@ -84,9 +98,7 @@ public class ApiIntegrationTests : IClassFixture<ApiIntegrationTests.TestWebAppl
             {
                 config.AddInMemoryCollection(new Dictionary<string, string?>
                 {
-                    ["ConnectionStrings:Default"] = "Server=localhost,1433;Database=test_unused;User ID=sa;Password=Unused123!;TrustServerCertificate=True;",
-                    ["Jwt:Key"] = TestJwtKey,
-                    ["Jwt:Issuer"] = TestJwtIssuer
+                    ["ConnectionStrings:Default"] = "Server=localhost,1433;Database=test_unused;User ID=sa;Password=Unused123!;TrustServerCertificate=True;"
                 });
             });
         }
